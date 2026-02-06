@@ -1,0 +1,63 @@
+# Crear la StorageClass per defecte amb EBS gp3
+resource "kubernetes_storage_class_v1" "gp3" {
+  metadata {
+    name = "gp3"
+    annotations = {
+      "storageclass.kubernetes.io/is-default-class" = "true"
+    }
+  }
+
+  storage_provisioner = "ebs.csi.aws.com"
+  volume_binding_mode = "WaitForFirstConsumer"
+
+  parameters = {
+    type      = "gp3"
+    # joan
+    fsType    = "ext4"
+    encrypted = "true"
+  }
+
+  allow_volume_expansion = true
+
+  depends_on = [
+    aws_eks_cluster.this,
+    aws_eks_addon.ebs_csi_driver
+  ]
+}
+
+# Crear StorageClass alternativa gp2 per compatibilitat
+resource "kubernetes_storage_class_v1" "gp2" {
+  metadata {
+    name = "gp2"
+  }
+
+  storage_provisioner = "ebs.csi.aws.com"
+  volume_binding_mode = "WaitForFirstConsumer"
+
+  parameters = {
+    type      = "gp2"
+    encrypted = "true"
+  }
+
+  allow_volume_expansion = true
+
+  depends_on = [
+    aws_eks_cluster.this,
+    aws_eks_addon.ebs_csi_driver
+  ]
+}
+
+# Eliminar la StorageClass gp2 per defecte de Kubernetes si existeix
+resource "null_resource" "remove_default_gp2" {
+  provisioner "local-exec" {
+    command = <<-EOT
+      aws eks update-kubeconfig --region ${var.aws_region} --name ${aws_eks_cluster.this.name} && \
+      kubectl delete storageclass gp2 --ignore-not-found=true || true
+    EOT
+  }
+
+  depends_on = [
+    aws_eks_cluster.this,
+    aws_eks_addon.ebs_csi_driver
+  ]
+}

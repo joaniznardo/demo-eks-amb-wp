@@ -1,0 +1,19 @@
+controller:
+  region: us-east-1
+  serviceAccount:
+    create: true
+    name: ebs-csi-controller-sa
+    annotations: {}
+  env:
+    - name: AWS_SESSION_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: aws-secret
+          key: session_token
+          optional: false
+  
+node:
+  serviceAccount:
+    create: true
+    name: ebs-csi-node-sa
+    annotations: {}
